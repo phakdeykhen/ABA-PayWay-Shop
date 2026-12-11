@@ -437,7 +437,7 @@ class _Fold extends CustomClipper<Path> {
 
 ## 10. Copy to another project
 
-Any Node.js website: copy `lib/bakong.ts` (it needs nothing else from this project) and `public/bakong/`. Then follow `lib/bakongShop.ts`, `app/api/bakong/`, `app/bakong/` and `components/BakongPay.tsx`. To draw the QR picture, use the `qrcode` package.
+Any Node.js website: copy `lib/bakong.ts` (it needs nothing else from this project) and `public/bakong/`. Then follow `lib/bakongShop.ts`, `app/api/bakong/`, `app/bakong/` and `components/BakongPay.tsx` (with `SuccessArt.tsx` and `ReceiptButton.tsx`). To draw the QR picture, use the `qrcode` package.
 
 ## 11. Messages to send to Claude
 

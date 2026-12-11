@@ -469,7 +469,10 @@ Easy mistakes on phones:
 - KHQR card: red top with a folded corner, shop name, amount like `$ 12.50`, dashed line, QR with a black currency mark in the middle.
 - Card row: the two-cards logo, "Credit/Debit Card", then the Visa, Mastercard, UnionPay and JCB logos in place of the grey text.
 - Card screen: title and timer, card number, expiry date and CVV, then subtotal, transaction fee, total and a "Pay $ 12.50" button in your brand colour. **ABA shows this screen.** Never make your own card fields: card numbers must not touch your website or app.
-- Success page: the flag picture, "Success", and a "Continue Shopping" button in your brand colour.
+- Card form (ABA's page shows it): card number, expiry date, CVV, subtotal, transaction fee, total, and a "Pay" button. **Never build your own card form.** Card numbers may only be typed on ABA's page.
+- Success page: the flag picture, "Success", "Download Receipt" and "Continue Shopping". Buttons use your brand colour.
+- Your logo on ABA's page: 300 x 300 px, JPG or PNG, 3 MB or less.
+- ABA PAY colours: `#005D7B`, `#10BAD2` and `#EB2227`.
 - Other payment systems beside ABA: same logo size, and ABA first.
 - ABA colours: `#005E7B` and `#E1232E`. Do not stretch, recolour, rotate or add a shadow to logos.
 - Show "We accept:" with the logos in the footer.

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { khqrMoney, money } from '@/lib/shop';
 import { clearCart } from './cart';
+import { ReceiptButton } from './ReceiptButton';
 import { SuccessArt } from './SuccessArt';
 
 interface Props { id: string; amount: string; currency: string; name: string; query: string; qr: string; download: string; expires: number; demoProof: string; noApp: boolean }
@@ -63,6 +64,7 @@ export function BakongPay({ id, amount, currency, name, query, qr, download, exp
           <h1>Success</h1>
           <p className="big">{money(Number(amount), currency)}</p>
           <dl><dt>Order</dt><dd>{id}</dd><dt>Bakong code</dt><dd>{hash.slice(0, 8)}</dd></dl>
+          <ReceiptButton id={id} amount={money(Number(amount), currency)} code={hash.slice(0, 8)} codeName="Bakong code" demo={!!demoProof} />
           <Link className="button wide" href="/">Continue Shopping</Link>
         </div>
       </div>
@@ -88,7 +90,7 @@ export function BakongPay({ id, amount, currency, name, query, qr, download, exp
               <span className="khqrMark" aria-hidden="true">{currency === 'KHR' ? '៛' : '$'}</span>
             </div>
           </div>
-          <p className="muted">{demoProof ? 'Sample QR: bank apps cannot pay it.' : 'Scan with Bakong or any bank app that has KHQR.'}{left !== null && <> Time left <span className="time">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span></>}</p>
+          <p className="muted">{demoProof ? 'Sample QR: bank apps cannot pay it.' : 'Scan with Bakong App or Mobile Banking app that supports KHQR.'}{left !== null && <> Time left <span className="time">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span></>}</p>
           {trouble && <p className="error" role="alert">We cannot check the payment right now. If you already paid, do not pay again. Keep this page open.</p>}
           {noApp && <p className="error" role="alert">The bank app could not open. Download the QR and open it in your bank app.</p>}
           {demoProof

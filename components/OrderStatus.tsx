@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { money } from '@/lib/shop';
 import { clearCart } from './cart';
+import { ReceiptButton } from './ReceiptButton';
 import { SuccessArt } from './SuccessArt';
 
 const EVERY_MS = 3000, STOP_AFTER_MS = 5 * 60_000;
@@ -49,6 +50,7 @@ export function OrderStatus({ id, amount, currency, query }: { id: string; amoun
           <h1>Success</h1>
           <p className="big">{money(Number(amount), currency)}</p>
           <dl><dt>Order</dt><dd>{id}</dd>{apv && <><dt>Approval code</dt><dd>{apv}</dd></>}</dl>
+          <ReceiptButton id={id} amount={money(Number(amount), currency)} code={apv} codeName="Approval code" demo={apv === 'DEMO'} />
           <Link className="button wide" href="/">Continue Shopping</Link>
         </div>
       </div>

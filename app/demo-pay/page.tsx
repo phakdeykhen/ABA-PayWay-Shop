@@ -1,44 +1,50 @@
-/* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
-import { CardSheet } from '@/components/CardSheet';
+import { Countdown } from '@/components/Countdown';
+import { CardFields, KhqrCard, ScreenHead, Totals } from '@/components/PayScreens';
 import { paywayMode, signOrder, validOrder } from '@/lib/payway';
 import { khqrMoney, SHOP } from '@/lib/shop';
 
-/** Stands in for ABA's payment page while PAYWAY_MODE=demo. It does not exist in sandbox or production. */
+/**
+ * Stands in for ABA's payment page while PAYWAY_MODE=demo. It does not exist in sandbox or production.
+ * It looks like ABA's guideline, but has no PayWay logo and always says it is a demo.
+ */
 export default async function DemoPay({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const { id = '', a = '', c = '', k = '', option = '' } = await searchParams;
   if (paywayMode() !== 'demo' || !validOrder(String(id), String(a), String(c), String(k))) notFound();
-  const query = new URLSearchParams({ a, c, k, demo: signOrder(id, a, c, 'demo-paid') });
-  const paid = `/order/${id}?${query}`, cancel = '/checkout?cancelled=1';
-  if (option === 'cards') {
-    return (
-      <div className="demoPay">
-        <h1>Pretend payment page</h1>
-        <CardSheet amount={a} currency={c} close={<Link className="cardClose" href={cancel} aria-label="Cancel payment">✕</Link>}>
-          <Link className="button wide" href={paid} prefetch={false}>Pay {khqrMoney(a, c)}</Link>
-        </CardSheet>
-        <p className="muted">Sample card, no real money. On the real site, the customer types the card on ABA’s own page.</p>
-      </div>
-    );
-  }
+  const paid = `/order/${id}?${new URLSearchParams({ a, c, k, demo: signOrder(id, a, c, 'demo-paid') })}`;
+  const card = option === 'cards', amount = khqrMoney(a, c);
   // Plain text, not a KHQR code: a bank app must never be able to pay it.
-  const qr = await QRCode.toDataURL(`DEMO ONLY - NOT A PAYMENT - ORDER ${id}`, { errorCorrectionLevel: 'H', margin: 0, width: 600 });
+  const qr = card ? '' : await QRCode.toDataURL(`DEMO ONLY - NOT A PAYMENT - ORDER ${id}`, { errorCorrectionLevel: 'H', margin: 0, width: 600 });
   return (
-    <div className="demoPay">
-      <h1>Pretend payment page</h1>
-      <div className="khqr">
-        <div className="khqrHead"><img src="/payway/khqr.png" alt="KHQR" /></div>
-        <div className="khqrInfo"><span>{SHOP.name}</span><strong>{khqrMoney(a, c)}</strong></div>
-        <div className="khqrCode">
-          <img src={qr} alt="Sample QR code, not a real payment" />
-          <span className="khqrMark" aria-hidden="true">{c === 'KHR' ? '៛' : '$'}</span>
-        </div>
+    <div className="payStage">
+      <p className="payShop">{SHOP.name}</p>
+      <div className="payModal">
+        <ScreenHead title={card ? 'Credit/Debit Card' : 'ABA KHQR'}>
+          <Countdown minutes={15} />
+          <Link className="scClose" href="/checkout?cancelled=1" aria-label="Cancel payment"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" /></svg></Link>
+        </ScreenHead>
+        {card ? (
+          <>
+            <CardFields />
+            <div className="scFoot">
+              <Totals amount={a} currency={c} />
+              <Link className="button wide" href={paid} prefetch={false}>Pay {amount}</Link>
+              <p className="scNote">Demo with ABA’s test card. Nothing can be typed, and no money moves.</p>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="scQr"><KhqrCard shop={SHOP.name} amount={amount} qr={qr} alt="Sample QR code, not a real payment" riel={c === 'KHR'} /></div>
+            <p className="scNote">Scan with Bakong App or Mobile Banking app that supports KHQR</p>
+            <div className="scFoot">
+              <Link className="button wide" href={paid} prefetch={false}>Pay with pretend money</Link>
+              <p className="scNote">Demo: this sample QR cannot be paid.</p>
+            </div>
+          </>
+        )}
       </div>
-      <p className="muted">Sample QR: bank apps cannot pay it. The real one comes from ABA.</p>
-      <Link className="button wide" href={paid} prefetch={false}>Pay with pretend money</Link>
-      <Link className="button ghost wide" href={cancel}>Cancel</Link>
     </div>
   );
 }
