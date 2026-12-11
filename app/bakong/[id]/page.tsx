@@ -11,10 +11,12 @@ export default async function Bakong({ params, searchParams }: { params: Promise
   const link = readBakongLink(id, search), mode = shopBakongMode();
   if (mode === 'off' || !validBakongLink(link)) notFound();
   const { qr, name } = orderQr(link);
+  const level = mode === 'demo' ? 'H' : 'M';
   return (
     <BakongPay
       id={id} amount={link.a} currency={link.c} name={name || SHOP.name} query={new URLSearchParams({ ...link }).toString()}
-      qr={await QRCode.toDataURL(qr, { errorCorrectionLevel: mode === 'demo' ? 'H' : 'M', margin: 2, width: 720 })}
+      qr={await QRCode.toDataURL(qr, { errorCorrectionLevel: level, margin: 0, width: 720 })}
+      download={await QRCode.toDataURL(qr, { errorCorrectionLevel: level, margin: 4, width: 900 })}
       expires={expiresAt(link)} demoProof={mode === 'demo' ? demoPaidProof(link) : ''} noApp={search.has('noapp')}
     />
   );

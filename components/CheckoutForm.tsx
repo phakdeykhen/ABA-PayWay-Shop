@@ -23,16 +23,26 @@ function openPaymentPage(form: { action: string; method: string; fields: Record<
   element.submit();
 }
 
+/** One payment method, as in ABA's guideline: logo, name, grey text and an arrow. Pressing it starts the payment. */
+function PayRow({ option, logo, name, busy, children }: { option: Option; logo: string; name: string; busy: Option | ''; children: React.ReactNode }) {
+  return (
+    <button className="option" type="submit" value={option} disabled={!!busy}>
+      <img className="optionLogo" src={logo} alt="" />
+      <span className="optionText"><strong>{name}</strong><span>{busy === option ? 'Opening payment…' : children}</span></span>
+      <span className="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="#50505f" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+    </button>
+  );
+}
+
 export function CheckoutForm({ cancelled, bakong }: { cancelled: boolean; bakong: boolean }) {
   const cart = useCart();
   const lines = cartLines(cart);
-  const [option, setOption] = useState<Option>('abapay_khqr');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<Option | ''>('');
   const [error, setError] = useState('');
 
   // The browser's Back button can bring this page back exactly as it was left.
   useEffect(() => {
-    const show = () => setBusy(false);
+    const show = () => setBusy('');
     window.addEventListener('pageshow', show);
     return () => window.removeEventListener('pageshow', show);
   }, []);
@@ -40,8 +50,10 @@ export function CheckoutForm({ cancelled, bakong }: { cancelled: boolean; bakong
   const pay = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
+    const option = ((event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value as Option | undefined;
+    if (!option) return;
     const form = new FormData(event.currentTarget);
-    setBusy(true);
+    setBusy(option);
     setError('');
     try {
       const response = await fetch(option === 'bakong' ? '/api/bakong/checkout' : '/api/checkout', {
@@ -53,7 +65,7 @@ export function CheckoutForm({ cancelled, bakong }: { cancelled: boolean; bakong
       if (option === 'bakong') window.location.assign(result.url);
       else openPaymentPage(result.form);
     } catch (problem) {
-      setBusy(false);
+      setBusy('');
       setError(problem instanceof Error && problem.message && !(problem instanceof TypeError) ? problem.message : 'Could not reach the shop. Check your internet and try again.');
     }
   };
@@ -83,28 +95,17 @@ export function CheckoutForm({ cancelled, bakong }: { cancelled: boolean; bakong
           <label>Name<input name="name" autoComplete="name" maxLength={80} required /></label>
           <label>Phone<input name="phone" type="tel" autoComplete="tel" maxLength={20} pattern="[+0-9][0-9 \-]{7,18}" title="For example 012 345 678" required /></label>
           <label>Delivery address<textarea name="address" autoComplete="street-address" rows={2} maxLength={200} required /></label>
-          <fieldset>
-            <legend>Choose way to pay</legend>
-            <label className="option">
-              <img src="/payway/aba-khqr.png" alt="" width={44} height={44} />
-              <span><strong>ABA KHQR</strong><span className="muted">Scan to pay with any banking app</span></span>
-              <input type="radio" name="option" checked={option === 'abapay_khqr'} onChange={() => setOption('abapay_khqr')} />
-            </label>
-            <label className="option">
-              <img src="/payway/card.png" alt="" width={44} height={44} />
-              <span><strong>Credit/Debit Card</strong><img src="/payway/card-brands.png" alt="Visa, Mastercard, UnionPay, JCB" width={120} height={16} /></span>
-              <input type="radio" name="option" checked={option === 'cards'} onChange={() => setOption('cards')} />
-            </label>
-            {bakong && (
-              <label className="option">
-                <img src="/bakong/bakong.png" alt="" width={44} height={44} />
-                <span><strong>Bakong KHQR</strong><span className="muted">Scan to pay with Bakong or any bank app</span></span>
-                <input type="radio" name="option" checked={option === 'bakong'} onChange={() => setOption('bakong')} />
-              </label>
-            )}
-          </fieldset>
-          {error && <p className="error" role="alert">{error}</p>}
-          <button className="button wide" disabled={busy}>{busy ? 'Opening payment…' : `Pay ${money(cartTotal(cart))}`}</button>
+          {/* Pressing Enter in a field must not start a payment: the first submit button is off. */}
+          <button type="submit" disabled hidden />
+          <div role="group" aria-labelledby="ways">
+            <h2 id="ways" className="ways">Choose way to pay</h2>
+            {error && <p className="error" role="alert">{error}</p>}
+            <PayRow option="abapay_khqr" logo="/payway/aba-khqr.png" name="ABA KHQR" busy={busy}>Scan to pay with any banking app</PayRow>
+            <PayRow option="cards" logo="/payway/card.png" name="Credit/Debit Card" busy={busy}>
+              <img className="brands" src="/payway/card-brands.png" alt="Visa, Mastercard, UnionPay, JCB" />
+            </PayRow>
+            {bakong && <PayRow option="bakong" logo="/bakong/bakong.png" name="Bakong KHQR" busy={busy}>Scan to pay with Bakong or any banking app</PayRow>}
+          </div>
         </section>
       </form>
     </>

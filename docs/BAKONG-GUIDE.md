@@ -121,13 +121,311 @@ Then set `BAKONG_API_URL` to that server's address. Use only your own server, be
 
 A customer cannot scan their own screen, so a phone needs two more buttons:
 - **Open bank app:** your server sends the QR text to `/v1/generate_deeplink_by_qr`, and Bakong answers with `shortLink`. Open that link, and the customer chooses their bank app.
-- **Save QR:** the customer saves the picture and opens it in their bank app.
+- **Download QR:** the customer saves the picture and opens it in their bank app.
 
 ```
 {"qr": "...", "sourceInfo": {"appName": "My Shop", "appIconUrl": "https://...", "appDeepLinkCallback": "https://... or myshop://"}}
 ```
 
 `appDeepLinkCallback` brings the customer back after payment. Coming back is **not** proof of payment: ask Bakong again when the page or app opens. In your own app, keep the token on your server, never inside the app.
+
+### Flutter
+
+1. Add the packages: `flutter pub add url_launcher qr_flutter share_plus`
+2. Copy `public/bakong/khqr.png` to `assets/khqr.png`, and add it under `assets:` in `pubspec.yaml`.
+3. iPhone: in `ios/Runner/Info.plist`, add `NSPhotoLibraryAddUsageDescription` with a short reason, so the customer can save the QR.
+4. To come back to your app, register your own link (here `myshop`):
+
+`ios/Runner/Info.plist`
+```
+<key>CFBundleURLTypes</key>
+<array><dict><key>CFBundleURLSchemes</key><array><string>myshop</string></array></dict></array>
+<key>FlutterDeepLinkingEnabled</key>
+<false/>
+```
+`android/app/src/main/AndroidManifest.xml`, inside the main `<activity>`
+```
+<meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
+<intent-filter>
+    <action android:name="android.intent.action.VIEW" />
+    <category android:name="android.intent.category.DEFAULT" />
+    <category android:name="android.intent.category.BROWSABLE" />
+    <data android:scheme="myshop" />
+</intent-filter>
+```
+`FlutterDeepLinkingEnabled` is off because the link only has to bring the app to the front. If it is on, Flutter tries to open a page named "payment". If your app already uses links for its pages, keep it on and add a route for this link.
+
+Use `myshop://payment` as `appDeepLinkCallback`. Your server makes the QR, keeps the token, and sends `qr` and `shortLink` to the app.
+
+Open the page after your server has made the payment:
+```
+Navigator.of(context).push(MaterialPageRoute(
+  builder: (context) => BakongPage(
+    shopName: 'My Shop',
+    amount: r'$ 12.50',
+    qrString: payment.qrString,
+    shortLink: payment.shortLink,
+    checkPayment: () => myApi.paymentStatus(payment.id),   // your server: paid, pending or failed
+    onPaid: () => Navigator.of(context).pushReplacementNamed('/success'),
+  ),
+));
+```
+
+`lib/bakong_page.dart`, the whole file:
+```
+import 'dart:async';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// Bakong KHQR on a phone: open a bank app, or download the QR.
+/// Push this page after your server has made the payment.
+class BakongPage extends StatefulWidget {
+  const BakongPage({
+    super.key,
+    required this.shopName,
+    required this.amount,
+    required this.qrString,
+    required this.shortLink,
+    required this.checkPayment,
+    required this.onPaid,
+  });
+
+  final String shopName;
+
+  /// As text, for example "$ 12.50".
+  final String amount;
+  final String qrString;
+
+  /// shortLink from generate_deeplink_by_qr. It starts with https://
+  final String shortLink;
+
+  /// Asks YOUR server, and your server asks Bakong (check_transaction_by_md5). Returns "paid", "pending" or "failed".
+  final Future<String> Function() checkPayment;
+  final VoidCallback onPaid;
+
+  @override
+  State<BakongPage> createState() => _BakongPageState();
+}
+
+class _BakongPageState extends State<BakongPage> with WidgetsBindingObserver {
+  final _card = GlobalKey();
+  Timer? _timer;
+  bool _checking = false;
+  bool _done = false;
+  String _message = '';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _check();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  /// The customer comes back from the bank app: check at once. In the background: stop asking.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _check();
+    } else {
+      _timer?.cancel();
+    }
+  }
+
+  Future<void> _check() async {
+    if (_checking || _done) return;
+    _checking = true;
+    _timer?.cancel();
+    var status = 'pending';
+    var message = '';
+    try {
+      status = await widget.checkPayment();
+    } catch (_) {
+      message = 'We cannot check the payment right now. If you already paid, do not pay again.';
+    }
+    _checking = false;
+    if (!mounted) return;
+    if (status == 'paid') {
+      _done = true;
+      widget.onPaid();
+      return;
+    }
+    if (status == 'failed') {
+      _done = true;
+      message = 'This payment did not work. Go back and try again.';
+    }
+    setState(() => _message = message);
+    if (!_done) _timer = Timer(const Duration(seconds: 5), _check);
+  }
+
+  Future<void> _openApp() async {
+    var opened = false;
+    try {
+      opened = await launchUrl(Uri.parse(widget.shortLink), mode: LaunchMode.externalApplication);
+    } catch (_) {
+      // The app is not installed.
+    }
+    if (!opened && mounted) {
+      setState(() => _message = 'The bank app did not open. Download the QR and open it in your bank app.');
+    }
+  }
+
+  Future<void> _downloadQr() async {
+    try {
+      final card = _card.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await card.toImage(pixelRatio: 3);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      final file = XFile.fromData(png!.buffer.asUint8List(), mimeType: 'image/png');
+      await SharePlus.instance.share(
+        ShareParams(files: [file], fileNameOverrides: ['KHQR.png'], sharePositionOrigin: const Rect.fromLTWH(0, 0, 1, 1)),
+      );
+    } catch (_) {
+      if (mounted) setState(() => _message = 'Could not save the QR. Take a screenshot.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F5F5),
+      appBar: AppBar(title: const Text('Bakong KHQR')),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!_done) ...[
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFE1232E),
+                        minimumSize: const Size.fromHeight(50),
+                      ),
+                      onPressed: _openApp,
+                      child: const Text('Open bank app'),
+                    ),
+                    const SizedBox(height: 20),
+                    RepaintBoundary(key: _card, child: _khqrCard()),
+                    TextButton.icon(
+                      onPressed: _downloadQr,
+                      icon: const Icon(Icons.download),
+                      label: const Text('Download QR'),
+                    ),
+                    const Text(
+                      'and upload it to a mobile banking app that supports KHQR',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Color(0xFF697386)),
+                    ),
+                  ],
+                  if (_message.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: Text(_message, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB42318))),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The KHQR card: red top with a folded corner, shop, amount, QR. Always light, so bank apps can read it.
+  Widget _khqrCard() {
+    const red = Color(0xFFE1232E);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: ColoredBox(
+        color: Colors.white,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              height: 56,
+              color: red,
+              alignment: Alignment.center,
+              child: Image.asset('assets/khqr.png', height: 28, semanticLabel: 'KHQR'),
+            ),
+            Align(
+              alignment: Alignment.topRight,
+              child: ClipPath(clipper: _Fold(), child: Container(width: 26, height: 26, color: red)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(40, 0, 40, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(widget.shopName, style: const TextStyle(color: Colors.black, fontSize: 16)),
+                  Text(
+                    widget.amount,
+                    style: const TextStyle(color: Colors.black, fontSize: 28, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(40, 26, 40, 30),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  QrImageView(
+                    data: widget.qrString,
+                    padding: EdgeInsets.zero,
+                    backgroundColor: Colors.white,
+                    errorCorrectionLevel: QrErrorCorrectLevel.M, // the mark covers a small part
+                    semanticsLabel: 'KHQR code to pay',
+                  ),
+                  Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Colors.black,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 3),
+                    ),
+                    child: Text(
+                      widget.amount.contains('៛') ? '៛' : r'$',
+                      style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700, height: 1),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Fold extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) => Path()
+    ..lineTo(size.width, 0)
+    ..lineTo(size.width, size.height)
+    ..close();
+
+  @override
+  bool shouldReclip(_Fold oldClipper) => false;
+}
+```
 
 ## 9. Before real money
 
@@ -148,8 +446,8 @@ Never paste your token into a chat. Put it only in `.env.local` or in Vercel.
 **Add Bakong to another website**
 > Read docs/BAKONG-GUIDE.md and lib/bakong.ts in https://github.com/phakdeykhen/ABA-PayWay-Shop. Add Bakong KHQR payment to this project the same way: demo, sandbox and production modes, server-side prices, the order saved before the QR is shown, and check_transaction_by_md5 as the only proof of payment. Only Bakong, do not add ABA PayWay. Test it in demo mode and tell me which settings to add.
 
-**Add Bakong to a mobile app**
-> Read docs/BAKONG-GUIDE.md in https://github.com/phakdeykhen/ABA-PayWay-Shop, most of all the part "Mobile payment". Add Bakong KHQR to this app: my server makes the QR and keeps the token, the app shows the QR with "Open bank app" and "Save QR", and asks my server if it is paid when the app opens again. Make a demo mode first, and tell me what to test on a real phone.
+**Add Bakong to a Flutter app**
+> Read docs/BAKONG-GUIDE.md in https://github.com/phakdeykhen/ABA-PayWay-Shop, most of all the part "Mobile payment". Add Bakong KHQR to this Flutter app with the page from the guide: my server makes the QR and keeps the token, the app shows the QR with "Open bank app" and "Download QR", and asks my server if it is paid when the app opens again. Make a demo mode first, and tell me what to test on a real phone.
 
 **I have a Bakong token**
 > I put my Bakong settings in .env.local. Run the shop and check that Bakong accepts the token, without showing the token. Then help me test one small real payment. Update the parts the guide says are not yet seen working.

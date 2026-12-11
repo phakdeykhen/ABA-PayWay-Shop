@@ -15,4 +15,6 @@ export const PRODUCTS: Product[] = [
 
 export const money = (amount: number, currency: string = SHOP.currency) =>
   currency === 'KHR' ? `${Math.round(amount).toLocaleString('en-US')} ៛` : `$${amount.toFixed(2)}`;
+/** The amount as ABA's guideline writes it on the KHQR card: "$ 12.50". */
+export const khqrMoney = (amount: string, currency: string) => money(Number(amount), currency).replace('$', '$ ');
 export const MAX_QUANTITY = 20;

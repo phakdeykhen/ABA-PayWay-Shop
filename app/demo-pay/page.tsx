@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
 import { paywayMode, signOrder, validOrder } from '@/lib/payway';
-import { money, SHOP } from '@/lib/shop';
+import { khqrMoney, money, SHOP } from '@/lib/shop';
 
 /** Stands in for ABA's payment page while PAYWAY_MODE=demo. It does not exist in sandbox or production. */
 export default async function DemoPay({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -18,7 +18,7 @@ export default async function DemoPay({ searchParams }: { searchParams: Promise<
       {qr ? (
         <div className="khqr">
           <div className="khqrHead"><img src="/payway/khqr.png" alt="KHQR" /></div>
-          <div className="khqrInfo"><span>{SHOP.name}</span><strong>{money(Number(a), c)}</strong></div>
+          <div className="khqrInfo"><span>{SHOP.name}</span><strong>{khqrMoney(a, c)}</strong></div>
           <div className="khqrCode">
             <img src={qr} alt="Sample QR code, not a real payment" />
             <span className="khqrMark" aria-hidden="true">{c === 'KHR' ? '៛' : '$'}</span>

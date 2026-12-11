@@ -2,13 +2,14 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { money } from '@/lib/shop';
+import { khqrMoney, money } from '@/lib/shop';
 import { clearCart } from './cart';
+import { SuccessArt } from './SuccessArt';
 
-interface Props { id: string; amount: string; currency: string; name: string; query: string; qr: string; expires: number; demoProof: string; noApp: boolean }
+interface Props { id: string; amount: string; currency: string; name: string; query: string; qr: string; download: string; expires: number; demoProof: string; noApp: boolean }
 
 /** Bakong's own QR page. It says "Success" only after our server has asked Bakong. */
-export function BakongPay({ id, amount, currency, name, query, qr, expires, demoProof, noApp }: Props) {
+export function BakongPay({ id, amount, currency, name, query, qr, download, expires, demoProof, noApp }: Props) {
   const [state, setState] = useState('pending');
   const [hash, setHash] = useState('');
   const [proof, setProof] = useState('');
@@ -57,12 +58,12 @@ export function BakongPay({ id, amount, currency, name, query, qr, expires, demo
   if (state === 'paid') {
     return (
       <div className="result" role="status">
-        <div className="band"><svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true"><circle cx="48" cy="48" r="48" fill="#3DB049" /><path d="m28 50 14 14 27-31" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
+        <SuccessArt />
         <div className="resultBody">
           <h1>Success</h1>
           <p className="big">{money(Number(amount), currency)}</p>
           <dl><dt>Order</dt><dd>{id}</dd><dt>Bakong code</dt><dd>{hash.slice(0, 8)}</dd></dl>
-          <Link className="button wide" href="/">Continue shopping</Link>
+          <Link className="button wide" href="/">Continue Shopping</Link>
         </div>
       </div>
     );
@@ -81,7 +82,7 @@ export function BakongPay({ id, amount, currency, name, query, qr, expires, demo
         <>
           <div className="khqr">
             <div className="khqrHead"><img src="/bakong/khqr.png" alt="KHQR" /></div>
-            <div className="khqrInfo"><span>{name}</span><strong>{money(Number(amount), currency)}</strong></div>
+            <div className="khqrInfo"><span>{name}</span><strong>{khqrMoney(amount, currency)}</strong></div>
             <div className="khqrCode">
               <img src={qr} alt={demoProof ? 'Sample QR code, not a real payment' : 'KHQR code to pay this order'} />
               <span className="khqrMark" aria-hidden="true">{currency === 'KHR' ? '៛' : '$'}</span>
@@ -89,11 +90,11 @@ export function BakongPay({ id, amount, currency, name, query, qr, expires, demo
           </div>
           <p className="muted">{demoProof ? 'Sample QR: bank apps cannot pay it.' : 'Scan with Bakong or any bank app that has KHQR.'}{left !== null && <> Time left <span className="time">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span></>}</p>
           {trouble && <p className="error" role="alert">We cannot check the payment right now. If you already paid, do not pay again. Keep this page open.</p>}
-          {noApp && <p className="error" role="alert">The bank app could not open. Save the QR and open it in your bank app.</p>}
+          {noApp && <p className="error" role="alert">The bank app could not open. Download the QR and open it in your bank app.</p>}
           {demoProof
             ? <button className="button wide" onClick={() => setProof(demoProof)}>Pay with pretend money</button>
             : <a className="button wide phoneOnly" href={`/api/bakong/open?${query}`}>Open bank app</a>}
-          <a className="button ghost wide phoneOnly" href={qr} download={`KHQR-${id}.png`}>Save QR</a>
+          <a className="button ghost wide phoneOnly" href={download} download={`KHQR-${id}.png`}>Download QR</a>
           <Link className="button ghost wide" href="/checkout?cancelled=1">Cancel</Link>
         </>
       )}

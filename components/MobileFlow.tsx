@@ -14,7 +14,7 @@ const Choose = ({ picked }: { picked: 'aba-khqr' | 'card' }) => (
 const Confirm = () => <div className="pAba"><small>{SHOP.name}</small><b>$9.00</b><em>PAY NOW</em></div>;
 const Pin = () => <div className="pAba"><small>Enter PIN</small><span className="pDots"><i /><i /><i /><i /></span></div>;
 const Qr = ({ src }: { src: string }) => (
-  <div className="pQr"><div><img className="pKhqr" src="/payway/khqr.png" alt="" /><b>$9.00</b><img src={src} alt="" /></div><small>Download QR</small></div>
+  <div className="pQr"><div><img className="pKhqr" src="/payway/khqr.png" alt="" /><b>$ 9.00</b><img src={src} alt="" /></div><small>Download QR</small></div>
 );
 const Card = () => <div className="pCard"><b>Credit/Debit Card</b><span>Card number</span><span>Expiry date</span><span>CVV</span><em>Pay $9.00</em></div>;
 const Success = () => (

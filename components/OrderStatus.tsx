@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { money } from '@/lib/shop';
 import { clearCart } from './cart';
+import { SuccessArt } from './SuccessArt';
 
 const EVERY_MS = 3000, STOP_AFTER_MS = 5 * 60_000;
 const FAILED: Record<string, string> = { cancelled: 'Payment cancelled', declined: 'Payment declined', refunded: 'Payment refunded' };
@@ -43,12 +44,12 @@ export function OrderStatus({ id, amount, currency, query }: { id: string; amoun
   if (state === 'paid') {
     return (
       <div className="result" role="status">
-        <div className="band"><svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true"><circle cx="48" cy="48" r="48" fill="#3DB049" /><path d="m28 50 14 14 27-31" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
+        <SuccessArt />
         <div className="resultBody">
           <h1>Success</h1>
           <p className="big">{money(Number(amount), currency)}</p>
           <dl><dt>Order</dt><dd>{id}</dd>{apv && <><dt>Approval code</dt><dd>{apv}</dd></>}</dl>
-          <Link className="button wide" href="/">Continue shopping</Link>
+          <Link className="button wide" href="/">Continue Shopping</Link>
         </div>
       </div>
     );
