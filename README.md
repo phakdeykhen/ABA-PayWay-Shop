@@ -1,6 +1,8 @@
 # ABA PayWay Shop
 
-A small online shop (Next.js) with ABA PayWay checkout: ABA KHQR and Visa / Mastercard / UnionPay / JCB.
+A small online shop (Next.js) with two separate payments:
+- **ABA PayWay:** ABA KHQR and Visa / Mastercard / UnionPay / JCB. The steps below are for ABA PayWay.
+- **Bakong KHQR:** its own code and settings. See `docs/BAKONG-GUIDE.md`.
 
 | Mode (`PAYWAY_MODE`) | What happens | Needs |
 |---|---|---|
@@ -60,4 +62,4 @@ Not included: stock, customer accounts, refunds (do them in the PayWay portal), 
 
 ## Use it again for another project
 
-Open **Docs** on the website, or `docs/ABA-PAYWAY-GUIDE.md`. They are the same text. The last part has messages you can copy and send to Claude.
+Open **Docs** on the website and choose **ABA PayWay** or **Bakong**. Each one has its own copy button. The same text is in `docs/ABA-PAYWAY-GUIDE.md` and `docs/BAKONG-GUIDE.md`. The last part has messages you can copy and send to Claude.

@@ -7,7 +7,7 @@ import { cartLines, cartTotal, setQuantity, useCart } from './cart';
 import { ProductArt } from './ProductArt';
 import { Stepper } from './ProductGrid';
 
-type Option = 'abapay_khqr' | 'cards';
+type Option = 'abapay_khqr' | 'cards' | 'bakong';
 
 /** Leaves this site for the payment page. The fields are already signed by our server. */
 function openPaymentPage(form: { action: string; method: string; fields: Record<string, string> }) {
@@ -23,7 +23,7 @@ function openPaymentPage(form: { action: string; method: string; fields: Record<
   element.submit();
 }
 
-export function CheckoutForm({ cancelled }: { cancelled: boolean }) {
+export function CheckoutForm({ cancelled, bakong }: { cancelled: boolean; bakong: boolean }) {
   const cart = useCart();
   const lines = cartLines(cart);
   const [option, setOption] = useState<Option>('abapay_khqr');
@@ -44,13 +44,14 @@ export function CheckoutForm({ cancelled }: { cancelled: boolean }) {
     setBusy(true);
     setError('');
     try {
-      const response = await fetch('/api/checkout', {
+      const response = await fetch(option === 'bakong' ? '/api/bakong/checkout' : '/api/checkout', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ items: lines.map((l) => ({ id: l.product.id, quantity: l.quantity })), name: form.get('name'), phone: form.get('phone'), address: form.get('address'), option }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
-      openPaymentPage(result.form);
+      if (option === 'bakong') window.location.assign(result.url);
+      else openPaymentPage(result.form);
     } catch (problem) {
       setBusy(false);
       setError(problem instanceof Error && problem.message && !(problem instanceof TypeError) ? problem.message : 'Could not reach the shop. Check your internet and try again.');
@@ -94,6 +95,13 @@ export function CheckoutForm({ cancelled }: { cancelled: boolean }) {
               <span><strong>Credit/Debit Card</strong><img src="/payway/card-brands.png" alt="Visa, Mastercard, UnionPay, JCB" width={120} height={16} /></span>
               <input type="radio" name="option" checked={option === 'cards'} onChange={() => setOption('cards')} />
             </label>
+            {bakong && (
+              <label className="option">
+                <img src="/bakong/bakong.png" alt="" width={44} height={44} />
+                <span><strong>Bakong KHQR</strong><span className="muted">Scan to pay with Bakong or any bank app</span></span>
+                <input type="radio" name="option" checked={option === 'bakong'} onChange={() => setOption('bakong')} />
+              </label>
+            )}
           </fieldset>
           {error && <p className="error" role="alert">{error}</p>}
           <button className="button wide" disabled={busy}>{busy ? 'Opening payment…' : `Pay ${money(cartTotal(cart))}`}</button>
