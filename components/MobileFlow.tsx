@@ -1,13 +1,18 @@
 /* eslint-disable @next/next/no-img-element */
 import QRCode from 'qrcode';
 import { SHOP } from '@/lib/shop';
+import { CardSheet } from './CardSheet';
 
 // Simple drawings of "Payment Integration Flow (Mobile)" in ABA's Merchant Integration Guidelines V2.
 const Choose = ({ picked }: { picked: 'aba-khqr' | 'card' }) => (
   <div className="pChoose">
     <b>Choose way to pay</b>
     {([['aba-khqr', 'ABA KHQR'], ['card', 'Credit/Debit Card']] as const).map(([logo, name]) => (
-      <span key={logo} className={logo === picked ? 'picked' : ''}><img src={`/payway/${logo}.png`} alt="" />{name}</span>
+      <span key={logo} className={logo === picked ? 'picked' : ''}>
+        <img src={`/payway/${logo}.png`} alt="" />
+        <span><strong>{name}</strong>{logo === 'card' ? <img className="pBrands" src="/payway/card-brands.png" alt="" /> : 'Scan to pay with any banking app'}</span>
+        <i>›</i>
+      </span>
     ))}
   </div>
 );
@@ -16,7 +21,7 @@ const Pin = () => <div className="pAba"><small>Enter PIN</small><span className=
 const Qr = ({ src }: { src: string }) => (
   <div className="pQr"><div><img className="pKhqr" src="/payway/khqr.png" alt="" /><b>$ 9.00</b><img src={src} alt="" /></div><small>Download QR</small></div>
 );
-const Card = () => <div className="pCard"><b>Credit/Debit Card</b><span>Card number</span><span>Expiry date</span><span>CVV</span><em>Pay $9.00</em></div>;
+const Card = () => <div className="pCard"><CardSheet amount="9.00" currency="USD"><em>Pay $ 9.00</em></CardSheet></div>;
 const Success = () => (
   <div className="pDone"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="48" fill="#3DB049" /><path d="m28 50 14 14 27-31" fill="none" stroke="#fff" strokeWidth="8" /></svg><b>Success</b></div>
 );

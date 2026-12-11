@@ -467,6 +467,8 @@ Easy mistakes on phones:
 - Logo at least 40px high in the payment list. Small logos (card brands, footer) at least 20px high with 4px between them.
 - 10px of space between logo and label, and between rows. 4px between name and text. Grey text is `#697386`.
 - KHQR card: red top with a folded corner, shop name, amount like `$ 12.50`, dashed line, QR with a black currency mark in the middle.
+- Card row: the two-cards logo, "Credit/Debit Card", then the Visa, Mastercard, UnionPay and JCB logos in place of the grey text.
+- Card screen: title and timer, card number, expiry date and CVV, then subtotal, transaction fee, total and a "Pay $ 12.50" button in your brand colour. **ABA shows this screen.** Never make your own card fields: card numbers must not touch your website or app.
 - Success page: the flag picture, "Success", and a "Continue Shopping" button in your brand colour.
 - Other payment systems beside ABA: same logo size, and ABA first.
 - ABA colours: `#005E7B` and `#E1232E`. Do not stretch, recolour, rotate or add a shadow to logos.
