@@ -4,6 +4,7 @@ import { marked, type Token } from 'marked';
 import type { Metadata } from 'next';
 import { CopyButton } from '@/components/CopyButton';
 import { LogoPanels, PaymentFlow } from '@/components/DocsVisuals';
+import { MobileFlow } from '@/components/MobileFlow';
 
 export const metadata: Metadata = { title: 'ABA PayWay guide' };
 
@@ -39,6 +40,7 @@ export default async function Docs() {
         {sections.map((section) => (
           <section key={section.id} id={section.id}>
             <h2>{section.title}</h2>
+            {section.id === 'mobile-payment' && <MobileFlow />}
             {section.tokens.map((token, i) => <Block key={i} token={token} />)}
             {section.id === 'choose-the-right-api' && <PaymentFlow />}
             {section.id.startsWith('design-rules') && <LogoPanels />}
