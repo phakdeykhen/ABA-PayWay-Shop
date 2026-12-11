@@ -31,6 +31,17 @@ ABA emails a file with the keys:
 - **RSA keys** → only for refunds. Not used here.
 - The sandbox key has an **end date** in the file. After it, payments answer code 21. Ask ABA for a new one.
 
+Settings for this shop (in `.env.local`, or Vercel → Settings → Environment Variables, then deploy again):
+
+| Name | Value |
+|---|---|
+| `PAYWAY_MODE` | `demo`, `sandbox` or `production` |
+| `PAYWAY_MERCHANT_ID` | Merchant Id from ABA |
+| `PAYWAY_API_KEY` | Public Key from ABA (secret) |
+| `APP_URL` | The website address, with no / at the end |
+
+In sandbox and production, checkout says "Payment is not available" when the Merchant ID or API key is missing.
+
 ## 3. Signature (hash)
 
 `hash = base64( HMAC-SHA512( all values joined with nothing between, API key ) )`
@@ -134,10 +145,10 @@ Other languages: use parts 3 to 6.
 Never paste your API key into a chat. Put it only in `.env.local` or in Vercel.
 
 **Add PayWay to another website**
-> Read /Users/ops/Documents/18-ABA-PayWay-Shop/docs/ABA-PAYWAY-GUIDE.md and lib/payway.ts in the same project. Add ABA PayWay checkout to this project the same way: demo, sandbox and production modes, server-side prices, and Check Transaction as the only proof of payment. Test it in demo mode and tell me which settings to add.
+> Read docs/ABA-PAYWAY-GUIDE.md and lib/payway.ts in https://github.com/phakdeykhen/ABA-PayWay-Shop. Add ABA PayWay checkout to this project the same way: demo, sandbox and production modes, server-side prices, and Check Transaction as the only proof of payment. Test it in demo mode and tell me which settings to add.
 
 **Make a new shop from this one**
-> Copy /Users/ops/Documents/18-ABA-PayWay-Shop to a new folder named [NAME], without node_modules, .next, .vercel and .env files. Change the shop name to [SHOP] and the products to: [LIST WITH PRICES]. Keep the payment code the same. Run the tests and show me the result.
+> Copy https://github.com/phakdeykhen/ABA-PayWay-Shop to a new folder named [NAME], without its git history. Change the shop name to [SHOP] and the products to: [LIST WITH PRICES]. Keep the payment code the same. Run the tests and show me the result.
 
 **Save orders in a database**
 > In this project, add a database for orders and a simple private page to see them. Save the order before the customer goes to ABA, and mark it paid in onPaid and when the order page checks the payment. It must be safe if ABA calls twice.

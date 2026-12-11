@@ -4,7 +4,7 @@ A small online shop (Next.js) with ABA PayWay checkout: ABA KHQR and Visa / Mast
 
 | Mode (`PAYWAY_MODE`) | What happens | Needs |
 |---|---|---|
-| `demo` (default) | A pretend payment page, no money | Nothing |
+| `demo` (default) | A pretend payment page with a sample QR (bank apps cannot pay it), no money | Nothing |
 | `sandbox` | ABA's test payment page, test money | Sandbox Merchant ID and API key |
 | `production` | **Real money** | Production Merchant ID and API key |
 
@@ -60,4 +60,4 @@ Not included: stock, customer accounts, refunds (do them in the PayWay portal), 
 
 ## Use it again for another project
 
-Open `docs/ABA-PAYWAY-GUIDE.md`. The last part has messages you can copy and send to Claude.
+Open **Docs** on the website, or `docs/ABA-PAYWAY-GUIDE.md`. They are the same text. The last part has messages you can copy and send to Claude.

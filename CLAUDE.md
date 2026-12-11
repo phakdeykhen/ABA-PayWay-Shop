@@ -4,6 +4,7 @@ Read `docs/ABA-PAYWAY-GUIDE.md` before changing anything about payment. It has t
 
 - Next.js App Router, TypeScript, plain CSS, no database. `lib/payway.ts` has no project imports, so it can be copied to other projects.
 - Flow: `components/CheckoutForm.tsx` → `POST /api/checkout` (server prices, signed form) → browser posts to PayWay → `/order/[id]` → `GET /api/orders/[id]` asks Check Transaction.
+- `/docs` on the website shows `docs/ABA-PAYWAY-GUIDE.md` (`app/docs/page.tsx`). It is public: never write keys or private details in the guide.
 - `lib/orders.ts` `onPaid()` is the place for new work after payment (database, email, print). ABA can call it twice, so make it safe to repeat.
 
 Rules

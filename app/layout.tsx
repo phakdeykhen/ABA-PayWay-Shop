@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from 'next';
+import { Source_Sans_3 } from 'next/font/google';
 import { connection } from 'next/server';
 import { Header } from '@/components/Header';
 import { paywayMode } from '@/lib/payway';
 import { SHOP } from '@/lib/shop';
 import './globals.css';
+
+const font = Source_Sans_3({ subsets: ['latin'], variable: '--font' });
 
 export const metadata: Metadata = { title: SHOP.name, description: `Coffee, tea and brewing tools from ${SHOP.name}` };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
@@ -12,7 +15,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   await connection(); // read PAYWAY_MODE on each visit, not once at build time
   const mode = paywayMode();
   return (
-    <html lang="en">
+    <html lang="en" className={font.variable}>
       <body>
         {mode !== 'production' && <p className="testBar">{mode === 'demo' ? 'Demo shop: no real payment' : 'ABA sandbox: test money only'}</p>}
         <Header />

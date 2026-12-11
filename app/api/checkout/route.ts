@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     const link = new URLSearchParams({ a: amount, c: SHOP.currency, k: signOrder(tranId, amount, SHOP.currency) });
     const orderUrl = `${origin}/order/${tranId}?${link}`;
     if (demo) {
-      return Response.json({ tranId, amount, form: { action: '/demo-pay', method: 'GET', fields: { id: tranId, ...Object.fromEntries(link) } } });
+      return Response.json({ tranId, amount, form: { action: '/demo-pay', method: 'GET', fields: { id: tranId, option: body.option, ...Object.fromEntries(link) } } });
     }
     const details = items.map((item) => `${item.quantity} x ${item.name}`).join(', ');
     return Response.json({

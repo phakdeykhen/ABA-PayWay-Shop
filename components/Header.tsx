@@ -8,7 +8,11 @@ export function Header() {
   return (
     <header className="header">
       <Link href="/" className="brand">{SHOP.name}</Link>
-      <Link href="/checkout" className="cartLink">Cart<span className="count">{count}</span></Link>
+      <nav>
+        <Link href="/">Shop</Link>
+        <Link href="/docs">Docs</Link>
+        <Link href="/checkout">Cart<span className="count">{count}</span></Link>
+      </nav>
     </header>
   );
 }

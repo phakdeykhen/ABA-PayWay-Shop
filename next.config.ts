@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // The Docs page reads the guide from this folder.
+  outputFileTracingIncludes: { '/docs': ['./docs/*.md'] },
   async headers() {
     return [{
       source: '/:path*',

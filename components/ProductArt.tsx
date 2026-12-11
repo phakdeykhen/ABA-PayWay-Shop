@@ -11,8 +11,8 @@ const SHAPES: Record<Product['art'], React.ReactNode> = {
 
 export function ProductArt({ product, className }: { product: Product; className?: string }) {
   return (
-    <div className={className} style={{ background: product.tint }}>
-      <svg viewBox="0 0 120 120" fill="none" stroke="#1C2B33" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">{SHAPES[product.art]}</svg>
+    <div className={className}>
+      <svg viewBox="0 0 120 120" fill="none" stroke="#005E7B" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">{SHAPES[product.art]}</svg>
     </div>
   );
 }
